@@ -219,6 +219,12 @@ bool D3D12RenderDevice::Init(const HWND hwnd, const uint32_t width, const uint32
         return false;
     }
 
+    if (!CreateCommandSignatures())
+    {
+        LogError("Failed to create command signatures");
+        return false;
+    }
+
     if (!CreateBackBuffers())
     {
         LogError("Failed to create back buffers");
@@ -276,6 +282,21 @@ bool D3D12RenderDevice::CreateRootSignature()
 
     return SUCCEEDED(m_device_->CreateRootSignature(0, blob->GetBufferPointer(), blob->GetBufferSize(),
         IID_PPV_ARGS(&m_root_signature_)));
+}
+
+bool D3D12RenderDevice::CreateCommandSignatures()
+{
+    static_assert(sizeof(DrawIndexedArguments) == sizeof(D3D12_DRAW_INDEXED_ARGUMENTS));
+
+    D3D12_INDIRECT_ARGUMENT_DESC argument = {};
+    argument.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW_INDEXED;
+
+    D3D12_COMMAND_SIGNATURE_DESC desc = {};
+    desc.ByteStride = sizeof(DrawIndexedArguments);
+    desc.NumArgumentDescs = 1;
+    desc.pArgumentDescs = &argument;
+    // ルートの引数を変えないので、ルートシグネチャは不要
+    return SUCCEEDED(m_device_->CreateCommandSignature(&desc, nullptr, IID_PPV_ARGS(&m_draw_indexed_signature_)));
 }
 
 bool D3D12RenderDevice::CreateBackBuffers()

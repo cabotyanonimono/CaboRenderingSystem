@@ -11,6 +11,7 @@
 #define LIGHT_TYPE_DIRECTIONAL 0
 #define LIGHT_TYPE_SPOT 1
 #define OBJECT_FLAG_SKINNED 1
+#define OBJECT_FLAG_GPU_CULLED 2
 
 cbuffer View : register(b0, space1)
 {
@@ -59,9 +60,20 @@ Texture2DArray shadow_maps : register(t2, space1);
 StructuredBuffer<float4x4> bone_matrices : register(t3, space1);
 // 前フレームのボーン行列（モーションベクトル用）
 StructuredBuffer<float4x4> previous_bone_matrices : register(t4, space1);
+// GPUでカリングしたときの、見えるインスタンスの番号
+StructuredBuffer<uint> visible_instances : register(t5, space1);
 
 SamplerComparisonState shadow_sampler : register(s0, space1);
 SamplerState linear_clamp_sampler : register(s1, space1);
+
+// SV_InstanceIDを、インスタンスの元の番号に直します。GPUでカリングするメッシュ（MeshRendererData::instance_bounds）の
+// 頂点シェーダーは、番号を使う前に必ず呼びます。カリングしない場合は、渡した番号がそのまま返ります
+uint ResolveInstanceId(uint instance_id)
+{
+    if ((object_flags & OBJECT_FLAG_GPU_CULLED) != 0)
+        return visible_instances[instance_id];
+    return instance_id;
+}
 
 // 頂点の入力。エンジンのVertex構造体のうち、使うものだけを宣言します
 struct StandardVertexInput

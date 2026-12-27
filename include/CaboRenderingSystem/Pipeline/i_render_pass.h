@@ -68,4 +68,9 @@ public:
 /// メッシュを1つ描くためのバインドを作ります。ShadowとForwardで共有します。
 /// </summary>
 CRS_API Bindings MakeMeshBindings(const PassContext &context, const DrawItem &item, ObjectConstants &object_constants);
+/// <summary>
+/// メッシュを1つ描きます（PSO、バインド、頂点 / インデックスバッファの設定を含みます）。
+/// GPUでカリングしたメッシュは、見えるインスタンスだけを間接描画します。
+/// </summary>
+CRS_API void DrawMesh(const PassContext &context, const DrawItem &item);
 }

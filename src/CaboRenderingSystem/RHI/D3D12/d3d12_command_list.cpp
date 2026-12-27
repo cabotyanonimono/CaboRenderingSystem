@@ -365,6 +365,28 @@ void D3D12CommandList::DrawIndexed(const uint32_t index_count, const uint32_t in
         m_device_.m_profiler_->CountDraw(0, static_cast<uint64_t>(index_count) * instance_count);
 }
 
+void D3D12CommandList::DrawIndexedIndirect(const BufferHandle arguments, const uint64_t offset)
+{
+    const auto buffer = m_device_.m_buffers_.Get(arguments);
+    if (buffer == nullptr)
+    {
+        LogError("DrawIndexedIndirect: invalid buffer handle");
+        return;
+    }
+
+    if (offset + sizeof(DrawIndexedArguments) > buffer->desc.size)
+    {
+        LogError("DrawIndexedIndirect: out of range ({})", buffer->desc.debug_name);
+        return;
+    }
+
+    const auto version = buffer->IsVersioned() ? m_device_.m_frame_index_ : 0;
+    m_list_->ExecuteIndirect(m_device_.m_draw_indexed_signature_.Get(), 1, buffer->resources[version].Get(), offset,
+                             nullptr, 0);
+    if (m_device_.m_profiler_)
+        m_device_.m_profiler_->CountDraw(0, 0);
+}
+
 void D3D12CommandList::CopyBuffer(const BufferHandle dst, const uint64_t dst_offset, const BufferHandle src,
                                   const uint64_t src_offset, const uint64_t size)
 {

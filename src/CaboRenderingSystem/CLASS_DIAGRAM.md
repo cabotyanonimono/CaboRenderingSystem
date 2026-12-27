@@ -207,6 +207,7 @@ classDiagram
         -MaterialRegistry* m_materials
         -ForwardRenderingSettings m_settings
         -CullingStage m_culling
+        -InstanceCullingStage m_instanceCulling
         -DrawListBuilder m_drawListBuilder
         -vector~unique_ptr~IRenderPass~~ m_passes
         -vector~RenderView~ m_views
@@ -252,6 +253,10 @@ classDiagram
 
     class CullingStage {
         +Cull(RenderView, FrameSnapshot, VisibleSet&)
+    }
+    class InstanceCullingStage {
+        +BeginFrame()
+        +Cull(ICommandList, RenderView, VisibleSet, MeshRendererData[]) CulledInstances[]
     }
     class VisibleSet {
         <<struct>>
@@ -299,6 +304,7 @@ classDiagram
 
     ForwardPipeline *-- ForwardRenderingSettings
     ForwardPipeline *-- CullingStage
+    ForwardPipeline *-- InstanceCullingStage
     ForwardPipeline *-- DrawListBuilder
     ForwardPipeline *-- IRenderPass : 登録順 = 実行順
     ForwardPipeline ..> ForwardCameraSettings : 生成
@@ -317,7 +323,7 @@ classDiagram
     PassContext --> RenderView
 ```
 
-1ビューごとの流れ: `BuildViews` → `CullingStage::Cull` → パスごとに `AcceptsView` → `DrawListBuilder::Build`（Material に PSO が無ければ除外） → `IRenderPass::Execute`
+1ビューごとの流れ: `BuildViews` → `CullingStage::Cull` → `InstanceCullingStage::Cull` → パスごとに `AcceptsView` → `DrawListBuilder::Build`（Material に PSO が無ければ除外） → `IRenderPass::Execute`
 
 ---
 

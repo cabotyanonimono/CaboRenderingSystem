@@ -74,6 +74,8 @@ enum class ResourceState : uint8_t
     CopySource,
     CopyDest,
     Present,
+    // DrawIndexedIndirectの引数として読む状態
+    IndirectArgument,
     // Uploadメモリのリソースの状態（CPUから書き込み、GPUから読むだけ）
     GenericRead,
 };
@@ -90,6 +92,7 @@ enum class BufferUsage : uint32_t
     ReadWrite = 1 << 2,
     Vertex = 1 << 3,
     Index = 1 << 4,
+    // DrawIndexedIndirectの引数として読む
     Indirect = 1 << 5,
     // ByteAddressBufferとしてシェーダーから読む（sizeは4の倍数）
     Raw = 1 << 6,
@@ -543,6 +546,19 @@ struct Bindings
     // u0..u7, space0。書き込む前にUnorderedAccessへTransitionしておく
     std::array<UnorderedAccessBinding, kUnorderedAccessSlotCount> unordered_access = {};
 };
+
+/// <summary>
+/// DrawIndexedIndirectがバッファから読む引数です。D3D12_DRAW_INDEXED_ARGUMENTSと同じ並びです。
+/// </summary>
+struct DrawIndexedArguments
+{
+    uint32_t index_count = 0;
+    uint32_t instance_count = 0;
+    uint32_t first_index = 0;
+    int32_t base_vertex = 0;
+    uint32_t first_instance = 0;
+};
+static_assert(sizeof(DrawIndexedArguments) == 20);
 
 /// <summary>
 /// RequestReadbackの受付番号です。TryGetReadbackに渡して、GPUの処理が終わった後に結果を受け取ります。

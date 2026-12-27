@@ -163,6 +163,8 @@ private:
     bool m_frame_open_ = false;
 
     ComPtr<ID3D12RootSignature> m_root_signature_;
+    // DrawIndexedIndirectで使う、DRAW_INDEXEDだけのコマンドシグネチャ
+    ComPtr<ID3D12CommandSignature> m_draw_indexed_signature_;
 
     CpuDescriptorAllocator m_cpu_srv_heap_;
     CpuDescriptorAllocator m_cpu_rtv_heap_;
@@ -203,6 +205,8 @@ private:
     bool Init(HWND hwnd, uint32_t width, uint32_t height);
     // 全シェーダー共通のルートシグネチャを作る（割り当てはrhi_types.hのコメントを参照）
     bool CreateRootSignature();
+    // DrawIndexedIndirectの引数の形（DrawIndexedArguments）を決めるコマンドシグネチャを作る
+    bool CreateCommandSignatures();
     // スワップチェーンのバッファをテクスチャとして登録する（m_back_buffers_）
     bool CreateBackBuffers();
     // Resizeの前に、スワップチェーンのバッファへの参照をすべて手放す

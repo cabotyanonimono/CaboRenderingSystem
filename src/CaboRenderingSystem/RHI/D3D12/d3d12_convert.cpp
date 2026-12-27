@@ -102,6 +102,8 @@ D3D12_RESOURCE_STATES ToD3D12State(const ResourceState state)
         return D3D12_RESOURCE_STATE_COPY_DEST;
     case ResourceState::Present:
         return D3D12_RESOURCE_STATE_PRESENT;
+    case ResourceState::IndirectArgument:
+        return D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT;
     case ResourceState::GenericRead:
         return D3D12_RESOURCE_STATE_GENERIC_READ;
     case ResourceState::Common:

@@ -83,6 +83,7 @@ public:
               uint32_t first_instance = 0) override;
     void DrawIndexed(uint32_t index_count, uint32_t instance_count = 1, uint32_t first_index = 0,
                      int32_t base_vertex = 0, uint32_t first_instance = 0) override;
+    void DrawIndexedIndirect(BufferHandle arguments, uint64_t offset = 0) override;
 
     void CopyBuffer(BufferHandle dst, uint64_t dst_offset, BufferHandle src, uint64_t src_offset,
                     uint64_t size) override;

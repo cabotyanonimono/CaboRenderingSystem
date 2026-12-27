@@ -11,6 +11,7 @@ constexpr uint32_t kFrameSlotLightViewProjections = 1;
 constexpr uint32_t kFrameSlotShadowMaps = 2;
 constexpr uint32_t kFrameSlotBones = 3;
 constexpr uint32_t kFrameSlotPreviousBones = 4;
+constexpr uint32_t kFrameSlotVisibleInstances = 5;
 
 PipelineStateDesc MakeSimpleDesc(const RenderView &view, const ShaderHandle vertex_shader,
                                  const ShaderHandle pixel_shader, const bool use_depth)
@@ -70,6 +71,8 @@ Bindings MakeMeshBindings(const PassContext &context, const DrawItem &item, Obje
     object_constants.world = mesh.world;
     object_constants.previous_world = mesh.previous_world;
     object_constants.flags = mesh.bone_buffer.IsValid() ? ObjectConstants::kFlagSkinned : 0;
+    if (item.culled.IsValid())
+        object_constants.flags |= ObjectConstants::kFlagGpuCulled;
 
     Bindings bindings;
     bindings.frame_constants[kFrameConstant_View] = ConstantBinding::FromValue(context.view_constants);
@@ -90,8 +93,28 @@ Bindings MakeMeshBindings(const PassContext &context, const DrawItem &item, Obje
     bindings.frame_resources[kFrameSlotBones].buffer = mesh.bone_buffer;
     bindings.frame_resources[kFrameSlotPreviousBones].buffer =
         mesh.previous_bone_buffer.IsValid() ? mesh.previous_bone_buffer : mesh.bone_buffer;
+    bindings.frame_resources[kFrameSlotVisibleInstances].buffer = item.culled.visible_instances;
     PrepareMaterialResources(context, bindings);
     return bindings;
+}
+
+void DrawMesh(const PassContext &context, const DrawItem &item)
+{
+    auto &command_list = context.command_list;
+    const auto &mesh = *item.mesh;
+    const auto &range = *item.range;
+
+    ObjectConstants object_constants;
+    const auto bindings = MakeMeshBindings(context, item, object_constants);
+    command_list.SetPipelineState(item.pipeline_state);
+    command_list.SetBindings(bindings);
+    command_list.SetVertexBuffer(mesh.vertex_buffer, mesh.vertex_layout->stride);
+    command_list.SetIndexBuffer(mesh.index_buffer);
+
+    if (item.culled.IsValid())
+        command_list.DrawIndexedIndirect(item.culled.arguments, item.arguments_offset);
+    else
+        command_list.DrawIndexed(range.index_count, mesh.instance_count, range.first_index, range.base_vertex);
 }
 
 
@@ -122,15 +145,7 @@ void ShadowPass::Execute(const PassContext &context)
     command_list.SetScissor(view.scissor);
 
     for (const auto &item : context.draw_list)
-    {
-        ObjectConstants object_constants;
-        const auto bindings = MakeMeshBindings(context, item, object_constants);
-        command_list.SetPipelineState(item.pipeline_state);
-        command_list.SetBindings(bindings);
-        command_list.SetVertexBuffer(item.mesh->vertex_buffer, item.mesh->vertex_layout->stride);
-        command_list.SetIndexBuffer(item.mesh->index_buffer);
-        command_list.DrawIndexed(item.range->index_count, item.mesh->instance_count, item.range->first_index, item.range->base_vertex);
-    }
+        DrawMesh(context, item);
 
     command_list.EndRenderPass();
     command_list.EndDebugEvent();
@@ -222,15 +237,7 @@ void ForwardPass::Execute(const PassContext &context)
     BeginColorPass(context, true);
 
     for (const auto &item : context.draw_list)
-    {
-        ObjectConstants object_constants;
-        const auto bindings = MakeMeshBindings(context, item, object_constants);
-        command_list.SetPipelineState(item.pipeline_state);
-        command_list.SetBindings(bindings);
-        command_list.SetVertexBuffer(item.mesh->vertex_buffer, item.mesh->vertex_layout->stride);
-        command_list.SetIndexBuffer(item.mesh->index_buffer);
-        command_list.DrawIndexed(item.range->index_count, item.mesh->instance_count, item.range->first_index, item.range->base_vertex);
-    }
+        DrawMesh(context, item);
 
     command_list.EndRenderPass();
     command_list.EndDebugEvent();

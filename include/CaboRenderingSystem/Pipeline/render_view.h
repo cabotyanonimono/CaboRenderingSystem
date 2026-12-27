@@ -96,6 +96,8 @@ struct ViewConstants
 struct ObjectConstants
 {
     static constexpr uint32_t kFlagSkinned = 1;
+    // InstanceCullingStageで絞り込んだインスタンスを描く（visible_instancesで元の番号を引く）
+    static constexpr uint32_t kFlagGpuCulled = 2;
 
     Matrix world;
     Matrix previous_world;

@@ -1,0 +1,45 @@
+﻿// インスタンスごとの包む球と視錐台を比べ、見えるインスタンスの番号を前から詰めて書く。
+// 描く数は、間接描画の引数（DrawIndexedArguments）のinstance_countに書く。C++側はinstance_culling_stage.cpp。
+
+#define DRAW_ARGUMENTS_STRIDE 20
+#define INSTANCE_COUNT_OFFSET 4
+
+cbuffer Culling : register(b0)
+{
+    float4 planes[6]; // xyz: 内側を向く法線, w: 原点からの距離
+    uint instance_count;
+    uint range_count; // サブメッシュの数
+};
+
+StructuredBuffer<float4> instance_bounds : register(t0); // xyz: 中心, w: 半径。半径が負なら描かない
+RWStructuredBuffer<uint> visible_instances : register(u0);
+RWByteAddressBuffer draw_arguments : register(u1);
+
+bool IsVisible(float4 sphere)
+{
+    if (sphere.w < 0)
+        return false;
+
+    [unroll]
+    for (int i = 0; i < 6; ++i)
+    {
+        if (dot(planes[i].xyz, sphere.xyz) + planes[i].w < -sphere.w)
+            return false;
+    }
+    return true;
+}
+
+[numthreads(64, 1, 1)]
+void CSMain(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= instance_count || !IsVisible(instance_bounds[id.x]))
+        return;
+
+    uint index;
+    draw_arguments.InterlockedAdd(INSTANCE_COUNT_OFFSET, 1, index);
+    visible_instances[index] = id.x;
+
+    // 番号の一覧は全サブメッシュで共有するので、残りのサブメッシュは数だけを増やす
+    for (uint range = 1; range < range_count; ++range)
+        draw_arguments.InterlockedAdd(range * DRAW_ARGUMENTS_STRIDE + INSTANCE_COUNT_OFFSET, 1);
+}

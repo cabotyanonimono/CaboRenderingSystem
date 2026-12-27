@@ -11,6 +11,22 @@
 namespace CRS
 {
 /// <summary>
+/// GPUで絞り込んだインスタンスです。無効なハンドルなら絞り込んでおらず、全インスタンスを描きます。
+/// </summary>
+struct CulledInstances
+{
+    // 見えるインスタンスの番号を前から詰めたもの（StructuredBuffer<uint>）
+    BufferHandle visible_instances;
+    // サブメッシュ（MeshRendererData::ranges）と同じ順に並んだDrawIndexedArguments
+    BufferHandle arguments;
+
+    bool IsValid() const
+    {
+        return visible_instances.IsValid() && arguments.IsValid();
+    }
+};
+
+/// <summary>
 /// 描画リストの1要素です。メッシュの1範囲を1つのマテリアルとPSOで描きます。
 /// </summary>
 struct DrawItem
@@ -22,6 +38,9 @@ struct DrawItem
     const Material *material = nullptr;
     // 描く順番。上位16bitがrender_queue。不透明はPSOと手前からの距離、半透明は奥からの距離で並ぶ
     uint64_t sort_key = 0;
+    // 有効なら、argumentsのarguments_offsetから引数を読んで間接描画する
+    CulledInstances culled;
+    uint64_t arguments_offset = 0;
 };
 
 // sort_keyの小さい順に並んだ描画リスト
@@ -84,7 +103,9 @@ public:
     /// 見えるメッシュのサブメッシュごとに、tagのパスを持つマテリアルの描画項目を作り、sort_keyで並べます。
     /// </summary>
     /// <param name="visible">CullingStage::Cullの結果（frame.meshesの番号）</param>
+    /// <param name="culled">InstanceCullingStage::Cullの結果（visibleと同じ並び）</param>
     DrawList Build(PassTag tag, const RenderView &view, const std::vector<uint32_t> &visible,
-                   const FrameSnapshot &frame, const MaterialRegistry &materials);
+                   const std::vector<CulledInstances> &culled, const FrameSnapshot &frame,
+                   const MaterialRegistry &materials);
 };
 }
