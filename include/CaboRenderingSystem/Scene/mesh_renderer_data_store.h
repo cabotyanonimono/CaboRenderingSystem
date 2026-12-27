@@ -48,6 +48,10 @@ struct MeshRendererData
     uint32_t layer_mask = 1;
     bool cast_shadow = true;
     uint32_t instance_count = 1;
+    // インスタンスごとの包む球（StructuredBuffer<float4>。xyz: ワールド座標の中心, w: 半径）。instance_count個以上の要素が必要。
+    // 有効ならビューごとにGPUでカリングし、見えるインスタンスだけを描く。半径が負のインスタンスは描かない。
+    // 使う場合、頂点シェーダーはSV_InstanceIDをResolveInstanceId（crs_common.hlsli）で元の番号に戻す必要がある
+    BufferHandle instance_bounds;
 };
 
 /// <summary>

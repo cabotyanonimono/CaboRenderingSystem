@@ -58,6 +58,10 @@ ForwardPipeline::ForwardPipeline(IRenderDevice &device, const ForwardRenderingSe
     m_tonemap_vertex_shader_ = LoadShader(device, shader_directory, L"tonemap.hlsl", L"VSMain", ShaderStage::Vertex);
     m_tonemap_pixel_shader_ = LoadShader(device, shader_directory, L"tonemap.hlsl", L"PSMain", ShaderStage::Pixel);
 
+    // シェーダーを読めなければ、カリングせずに全インスタンスを描く
+    m_instance_culling_shader_ = LoadShader(device, shader_directory, L"instance_culling.compute", L"CSMain", ShaderStage::Compute);
+    m_instance_culling_stage_ = std::make_unique<InstanceCullingStage>(device, m_instance_culling_shader_.GetHandle());
+
     constexpr uint32_t white = 0xFFFFFFFF;
     TextureDesc white_desc;
     white_desc.format = Format::R8G8B8A8_UNorm;
@@ -206,6 +210,7 @@ void ForwardPipeline::RenderSingleView(const FrameSnapshot &frame, ICommandList 
     const auto visible = view.kind == RenderViewKind::Composite
                              ? std::vector<uint32_t>{}
                              : m_culling_stage_.Cull(view, frame.meshes);
+    const auto culled_instances = m_instance_culling_stage_->Cull(command_list, view, visible, frame.meshes);
 
     ViewConstants view_constants;
     view_constants.view = view.view;
@@ -223,7 +228,7 @@ void ForwardPipeline::RenderSingleView(const FrameSnapshot &frame, ICommandList 
 
         DrawList draw_list;
         if (pass->UsesDrawList())
-            draw_list = m_draw_list_builder_.Build(pass->GetTag(), view, visible, frame, materials);
+            draw_list = m_draw_list_builder_.Build(pass->GetTag(), view, visible, culled_instances, frame, materials);
 
         const ProfileScope pass_scope(command_list, pass->GetName());
         const PassContext context = {
@@ -239,6 +244,7 @@ void ForwardPipeline::Render(const FrameSnapshot &frame, ICommandList &command_l
 {
     const ProfileScope frame_scope(command_list, "ForwardPipeline");
     m_shadow_system_.BeginFrame();
+    m_instance_culling_stage_->BeginFrame();
 
     const auto camera_views = BuildCameraViews(frame);
     for (size_t i = 0; i < camera_views.size(); ++i)

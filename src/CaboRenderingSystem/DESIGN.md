@@ -26,6 +26,7 @@ RenderEngine（最上位。具象を組み立てて注入する）
   ├→ MaterialRegistry ── Material
   └→ IRenderPipeline（例: ForwardPipeline）
         ├→ CullingStage
+        ├→ InstanceCullingStage
         ├→ DrawListBuilder
         └→ IRenderPass 群（Shadow / DepthPrepass / Forward ...）
               └→ ICommandList / IRenderDevice（RHI）
@@ -48,7 +49,7 @@ RenderEngine（最上位。具象を組み立てて注入する）
    4. `EndFrame()` → `Present()`
 2. `IRenderPipeline::Render`
    1. スナップショットから **RenderView の一覧**を作る（カメラ由来 + 影由来）
-   2. ビューごとに `CullingStage` で可視オブジェクトを絞る
+   2. ビューごとに `CullingStage` で可視オブジェクトを絞る。インスタンス描画のメッシュは、さらに `InstanceCullingStage` が見えるインスタンスを GPU で選ぶ
    3. パスごとに、そのビューを受け付けるか（`AcceptsView`）を判定
    4. `DrawListBuilder` がパスタグで Material を引いて描画リストを作る（PSO が無ければ除外）
    5. パスが描画リストを `ICommandList` に記録
@@ -81,9 +82,17 @@ RenderEngine（最上位。具象を組み立てて注入する）
 - 「どこから、どこへ、何を描くか」。カメラ由来も影由来も同じ形にし、同じ経路（カリング → 描画リスト → パス）で処理する。
 - 影の特殊性は、ビューの設定（深度のみ、バイアス、描画先が影アトラス）に閉じ込める。
 
+### InstanceCullingStage（インスタンスの GPU カリング）
+- 対象は `MeshRendererData::instance_bounds`（インスタンスごとの包む球）を設定したメッシュ。球は利用側が計算して渡すので、CRS はインスタンスの中身を知らない。
+- ビュー（カメラ、影）ごとに ComputeShader（`instance_culling.compute`）で球と視錐台を比べ、見える番号の一覧と間接描画の引数を書く。パスは `DrawMesh` で、その数だけを `DrawIndexedIndirect` で描く。
+- 影のビューでは near 平面を判定しない（ライトの手前から影を落とすものを消さないため）。
+- 頂点シェーダーは `ResolveInstanceId`（`crs_common.hlsli`）で `SV_InstanceID` を元の番号に戻す。カリングしない場合は番号がそのまま返るので、同じシェーダーを両方で使える。
+- 描く順番は毎フレーム変わりうるので、順番に意味がある半透明のメッシュには使わない。
+- シェーダーを読めない場合は、カリングせずに全インスタンスを描く。
+
 ### IRenderPipeline
 - 「何を、どの順で描くか」を決める。
-- 持つもの: パイプライン全体の設定（`IRenderingSettings`。影の解像度、MSAA など）、パス構成、`CullingStage`、`DrawListBuilder`。
+- 持つもの: パイプライン全体の設定（`IRenderingSettings`。影の解像度、MSAA など）、パス構成、`CullingStage`、`InstanceCullingStage`、`DrawListBuilder`。
 - 設定の分け方:
   - シーン全体で1つ → パイプライン設定
   - カメラごとに変えたい → `ICameraSettings`
@@ -200,6 +209,6 @@ NewRenderingSystem/
 
 - フレームグラフ（バリアの自動化、リソースのエイリアシング）
 - コマンド記録のマルチスレッド化（スレッドごとに ICommandList）
-- GPU カリング / ExecuteIndirect
+- GPU カリングの拡張（オクルージョンカリング、LOD。インスタンスの視錐台カリングは `InstanceCullingStage` で実装済み）
 - バインドレス
 - 2つ目のグラフィックス API（そのときに RHI の共通化を見直す）

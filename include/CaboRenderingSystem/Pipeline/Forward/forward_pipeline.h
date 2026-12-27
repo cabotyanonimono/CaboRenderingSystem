@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "CaboRenderingSystem/Pipeline/i_render_pipeline.h"
+#include "CaboRenderingSystem/Pipeline/instance_culling_stage.h"
 #include "CaboRenderingSystem/Pipeline/render_stages.h"
 #include "CaboRenderingSystem/Pipeline/shadow_system.h"
 #include "CaboRenderingSystem/RHI/gpu_resources.h"
@@ -57,6 +58,9 @@ private:
     CullingStage m_culling_stage_;
     DrawListBuilder m_draw_list_builder_;
     ShadowSystem m_shadow_system_;
+
+    Shader m_instance_culling_shader_;
+    std::unique_ptr<InstanceCullingStage> m_instance_culling_stage_;
 
     Shader m_standard_vertex_shader_;
     Shader m_standard_pixel_shader_;

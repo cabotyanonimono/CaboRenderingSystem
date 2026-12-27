@@ -80,6 +80,13 @@ public:
     /// <param name="base_vertex">インデックスの値に足す頂点番号（サブメッシュが頂点バッファの途中から始まる場合など）</param>
     virtual void DrawIndexed(uint32_t index_count, uint32_t instance_count = 1, uint32_t first_index = 0,
                              int32_t base_vertex = 0, uint32_t first_instance = 0) = 0;
+    /// <summary>
+    /// インデックスバッファを使って描画します。引数（DrawIndexedArguments）はGPUのバッファから読むので、描く数をGPUで決められます。
+    /// バッファはBufferUsage::Indirectで作り、IndirectArgumentへのTransitionを先に済ませておきます。
+    /// 描く数はCPUからは分からないので、プロファイラは描画の回数だけを数えます。
+    /// </summary>
+    /// <param name="offset">引数の先頭のバイト位置（4の倍数）</param>
+    virtual void DrawIndexedIndirect(BufferHandle arguments, uint64_t offset = 0) = 0;
 
     /// <summary>
     /// コンピュートシェーダーのPSOを設定します（CreateComputePipelineStateで作ったもの）。

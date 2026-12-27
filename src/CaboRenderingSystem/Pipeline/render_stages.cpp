@@ -88,14 +88,15 @@ PipelineStateHandle DrawListBuilder::ResolvePipelineState(const MaterialId mater
 }
 
 DrawList DrawListBuilder::Build(const PassTag tag, const RenderView &view, const std::vector<uint32_t> &visible,
-                                const FrameSnapshot &frame, const MaterialRegistry &materials)
+                                const std::vector<CulledInstances> &culled, const FrameSnapshot &frame,
+                                const MaterialRegistry &materials)
 {
     DrawList draw_list;
     draw_list.reserve(visible.size());
 
-    for (const auto mesh_index : visible)
+    for (size_t visible_index = 0; visible_index < visible.size(); ++visible_index)
     {
-        const auto &mesh = frame.meshes[mesh_index];
+        const auto &mesh = frame.meshes[visible[visible_index]];
         if (!mesh.vertex_buffer.IsValid() || !mesh.index_buffer.IsValid() || mesh.vertex_layout == nullptr)
             continue;
 
@@ -103,8 +104,9 @@ DrawList DrawListBuilder::Build(const PassTag tag, const RenderView &view, const
         uint32_t distance_bits;
         std::memcpy(&distance_bits, &distance, sizeof(distance_bits));
 
-        for (const auto &range : mesh.ranges)
+        for (size_t range_index = 0; range_index < mesh.ranges.size(); ++range_index)
         {
+            const auto &range = mesh.ranges[range_index];
             const auto material = materials.Get(range.material);
             if (material == nullptr)
                 continue;
@@ -129,7 +131,8 @@ DrawList DrawListBuilder::Build(const PassTag tag, const RenderView &view, const
                 sort_key |= static_cast<uint64_t>(~distance_bits);
             }
 
-            draw_list.push_back({pipeline_state, &mesh, &range, material, sort_key});
+            draw_list.push_back({pipeline_state, &mesh, &range, material, sort_key, culled[visible_index],
+                                 range_index * sizeof(DrawIndexedArguments)});
         }
     }
 
