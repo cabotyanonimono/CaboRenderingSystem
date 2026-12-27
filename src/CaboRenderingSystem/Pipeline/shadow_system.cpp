@@ -84,7 +84,7 @@ void ShadowSystem::BeginFrame()
 }
 
 FrameLighting ShadowSystem::Prepare(const FrameSnapshot &frame, const RenderView &camera_view,
-                                    std::vector<RenderView> &out_shadow_views)
+                                    const bool use_shadows, std::vector<RenderView> &out_shadow_views)
 {
     if (m_next_buffer_set_ >= m_buffer_sets_.size())
     {
@@ -122,7 +122,7 @@ FrameLighting ShadowSystem::Prepare(const FrameSnapshot &frame, const RenderView
         gpu_light.color = light.color;
 
         const uint32_t required_maps = light.type == LightType::Directional ? kShadowCascadeCount : 1;
-        const bool can_cast_shadow = light.cast_shadow &&
+        const bool can_cast_shadow = use_shadows && light.cast_shadow &&
                                      light_view_projections.size() + required_maps <= m_max_maps_;
 
         if (can_cast_shadow)
