@@ -5,7 +5,7 @@ vcpkg_check_linkage(ONLY_DYNAMIC_LIBRARY)
 vcpkg_from_git(
     OUT_SOURCE_PATH SOURCE_PATH
     URL https://github.com/cabotyanonimono/CaboRenderingSystem.git
-    REF 339dd54a73934c41236e70ae399bd016d1dadfec
+    REF 7973f696d12b535bf5485d3bb30e0efa4e64e22a
 )
 
 vcpkg_cmake_configure(
