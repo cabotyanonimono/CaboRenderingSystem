@@ -51,6 +51,14 @@ struct RenderView
     bool depth_only = false;
     bool draw_overlays = false;
 
+    // 影のビューで、この影が使われる範囲を囲む平面（xyz: 内側を向く法線, w: 原点からの距離）。
+    // shadow_sweepだけ影を伸ばしても範囲に届かないインスタンスは描かない。既定値ではすべてを描く
+    std::array<Vector4, 6> receiver_planes = {
+        Vector4(0, 0, 0, 1), Vector4(0, 0, 0, 1), Vector4(0, 0, 0, 1),
+        Vector4(0, 0, 0, 1), Vector4(0, 0, 0, 1), Vector4(0, 0, 0, 1)
+    };
+    Vector3 shadow_sweep;
+
     const ICameraSettings *camera_settings = nullptr;
 };
 
