@@ -274,7 +274,9 @@ void ForwardPipeline::Render(const FrameSnapshot &frame, ICommandList &command_l
         }
 
         std::vector<RenderView> shadow_views;
-        const auto lighting = m_shadow_system_.Prepare(frame, scene_view, shadow_views);
+        // メッシュを1つも描かないカメラ（UIだけを描く画面用のカメラなど）は影を使わないので、影も描かない
+        const bool has_visible_mesh = !m_culling_stage_.Cull(scene_view, frame.meshes).empty();
+        const auto lighting = m_shadow_system_.Prepare(frame, scene_view, has_visible_mesh, shadow_views);
         if (!shadow_views.empty())
         {
             const ProfileScope shadow_scope(command_list, "Shadow Views");

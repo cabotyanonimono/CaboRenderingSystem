@@ -76,8 +76,9 @@ public:
     /// カメラのビューに対するライティングのデータを作り、影のビューを追加します。
     /// 平行光源の影はカメラの視錐台に合わせて切るので、カメラごとに呼びます。
     /// </summary>
+    /// <param name="use_shadows">falseなら、どのライトも影なしとして扱い、影のビューを追加しません（影を受けるものがないカメラ用）</param>
     /// <param name="out_shadow_views">影を描くビュー。カメラのビューより先に描きます</param>
-    FrameLighting Prepare(const FrameSnapshot &frame, const RenderView &camera_view,
+    FrameLighting Prepare(const FrameSnapshot &frame, const RenderView &camera_view, bool use_shadows,
                           std::vector<RenderView> &out_shadow_views);
 };
 }
