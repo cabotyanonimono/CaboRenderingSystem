@@ -42,6 +42,39 @@ Vector3 SafeUp(const Vector3 &direction)
     return std::fabs(direction.Dot(Vector3::Up)) > 0.9f ? Vector3::Forward : Vector3::Up;
 }
 
+/// <summary>
+/// カメラの視錐台のうち、カスケードが受け持つ範囲を囲む平面を、ワールド座標で返します。
+/// 範囲の分け方はcrs_common.hlsliのSelectCascadeに合わせ、marginの分だけ外側に広げます。
+/// </summary>
+std::array<Vector4, 6> CascadeReceiverPlanes(const RenderView &camera_view, const float cascade_near,
+                                             const float cascade_far, const bool is_last, const float margin)
+{
+    const auto &m = camera_view.view_projection;
+    const Vector4 x(m._11, m._21, m._31, m._41);
+    const Vector4 y(m._12, m._22, m._32, m._42);
+    const Vector4 w(m._14, m._24, m._34, m._44);
+    // カメラからの奥行き（右手系なので、ビュー空間のZの符号を反転したもの）
+    const auto &v = camera_view.view;
+    const Vector4 depth(-v._13, -v._23, -v._33, -v._43);
+
+    std::array<Vector4, 6> planes = {
+        w + x, w - x, w + y, w - y,
+        depth - Vector4(0, 0, 0, cascade_near), Vector4(0, 0, 0, cascade_far) - depth
+    };
+    // 最後のカスケードは、境界より遠い場所にも使われる
+    if (is_last)
+        planes[5] = Vector4(0, 0, 0, 1);
+
+    for (auto &plane : planes)
+    {
+        const float length = Vector3(plane.x, plane.y, plane.z).Length();
+        if (length > 0.0f)
+            plane /= length;
+        plane.w += margin;
+    }
+    return planes;
+}
+
 RenderView MakeShadowView(const Matrix &view, const Matrix &projection, const TextureHandle shadow_maps,
                           const uint32_t slice, const uint32_t map_size)
 {
@@ -169,6 +202,13 @@ FrameLighting ShadowSystem::Prepare(const FrameSnapshot &frame, const RenderView
                     light_view_projections.push_back(light_view * light_projection);
                     out_shadow_views.push_back(MakeShadowView(light_view, light_projection,
                                                               m_shadow_maps_.GetHandle(), slice, m_map_size_));
+
+                    // 影をぼかすために隣のテクセルも読むので、その分だけ範囲を広げる
+                    const float texel_size = radius * 2 / static_cast<float>(m_map_size_);
+                    auto &shadow_view = out_shadow_views.back();
+                    shadow_view.receiver_planes = CascadeReceiverPlanes(
+                        camera_view, cascade_near, cascade_far, cascade == kShadowCascadeCount - 1, texel_size * 2);
+                    shadow_view.shadow_sweep = gpu_light.direction * frame.environment.max_shadow_length;
                 }
             }
             else

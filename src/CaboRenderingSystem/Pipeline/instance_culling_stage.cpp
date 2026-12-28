@@ -19,6 +19,8 @@ struct CullingConstants
     uint32_t instance_count = 0;
     uint32_t range_count = 0;
     uint32_t padding[2] = {};
+    std::array<Vector4, 6> receiver_planes;
+    Vector4 shadow_sweep;
 };
 
 /// <summary>
@@ -112,6 +114,8 @@ std::vector<CulledInstances> InstanceCullingStage::Cull(ICommandList &command_li
         {
             scope.emplace(command_list, "Instance Culling");
             constants.planes = ExtractFrustumPlanes(view);
+            constants.receiver_planes = view.receiver_planes;
+            constants.shadow_sweep = Vector4(view.shadow_sweep.x, view.shadow_sweep.y, view.shadow_sweep.z, 0);
         }
 
         std::vector<DrawIndexedArguments> initial_arguments;

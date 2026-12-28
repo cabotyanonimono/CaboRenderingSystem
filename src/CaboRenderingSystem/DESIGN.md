@@ -86,6 +86,7 @@ RenderEngine（最上位。具象を組み立てて注入する）
 - 対象は `MeshRendererData::instance_bounds`（インスタンスごとの包む球）を設定したメッシュ。球は利用側が計算して渡すので、CRS はインスタンスの中身を知らない。
 - ビュー（カメラ、影）ごとに ComputeShader（`instance_culling.compute`）で球と視錐台を比べ、見える番号の一覧と間接描画の引数を書く。パスは `DrawMesh` で、その数だけを `DrawIndexedIndirect` で描く。
 - 影のビューでは near 平面を判定しない（ライトの手前から影を落とすものを消さないため）。
+- 平行光源の影では、そのカスケードが使われる範囲（`RenderView::receiver_planes`）に影が届かないインスタンスも省く。近いカスケードで足りるものを、遠いカスケードに重ねて描かないため。影の長さは `SceneEnvironment::max_shadow_length` で打ち切るので、それより高い所にあるインスタンスの影は欠けることがある。
 - 頂点シェーダーは `ResolveInstanceId`（`crs_common.hlsli`）で `SV_InstanceID` を元の番号に戻す。カリングしない場合は番号がそのまま返るので、同じシェーダーを両方で使える。
 - 描く順番は毎フレーム変わりうるので、順番に意味がある半透明のメッシュには使わない。
 - シェーダーを読めない場合は、カリングせずに全インスタンスを描く。

@@ -9,6 +9,9 @@ cbuffer Culling : register(b0)
     float4 planes[6]; // xyz: 内側を向く法線, w: 原点からの距離
     uint instance_count;
     uint range_count; // サブメッシュの数
+    uint2 padding;
+    float4 receiver_planes[6]; // 影のビューで、この影が使われる範囲を囲む平面
+    float4 shadow_sweep; // xyz: 影が伸びる向きと長さ
 };
 
 StructuredBuffer<float4> instance_bounds : register(t0); // xyz: 中心, w: 半径。半径が負なら描かない
@@ -24,6 +27,15 @@ bool IsVisible(float4 sphere)
     for (int i = 0; i < 6; ++i)
     {
         if (dot(planes[i].xyz, sphere.xyz) + planes[i].w < -sphere.w)
+            return false;
+    }
+
+    // 球を影の向きに伸ばしても、影が使われる範囲に届かないものは省く
+    [unroll]
+    for (int j = 0; j < 6; ++j)
+    {
+        const float sweep = max(dot(receiver_planes[j].xyz, shadow_sweep.xyz), 0.0f);
+        if (dot(receiver_planes[j].xyz, sphere.xyz) + receiver_planes[j].w + sweep < -sphere.w)
             return false;
     }
     return true;
